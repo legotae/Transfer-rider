@@ -3,6 +3,7 @@ import JobActionButton from "@/components/JobActionButton";
 import JobManageButtons from "@/components/JobManageButtons";
 import JobReleaseButton from "@/components/JobReleaseButton";
 import LiveTimer from "@/components/LiveTimer";
+import ClickableCard from "@/components/ClickableCard";
 import RepeatBadge from "@/components/RepeatBadge";
 import { StatusBadge, PriorityBadge } from "@/components/badges";
 import {
@@ -52,7 +53,8 @@ export default function JobCard({
       : "";
 
   return (
-    <li
+    <ClickableCard
+      job={j}
       className={`enter ios-card p-4 ${ring} ${cancelled ? "opacity-70" : ""}`}
       style={{ animationDelay: `${delay}ms` }}
     >
@@ -129,12 +131,7 @@ export default function JobCard({
       {/* แถวล่างสุด: สถานะ (ซ้าย) / เวลาที่ใช้ (ขวา) */}
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy-900/6 pt-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <StatusBadge status={j.status} overdue={overdue} />
-            {j.status === "pending" && (
-              <RepeatBadge dueAt={j.due_at} everyMin={j.repeat_every_min} onDark />
-            )}
-          </div>
+          <StatusBadge status={j.status} overdue={overdue} />
           {j.status === "pending" && (
             <RepeatBadge dueAt={j.due_at} everyMin={j.repeat_every_min} />
           )}
@@ -152,6 +149,6 @@ export default function JobCard({
           />
         )}
       </div>
-    </li>
+    </ClickableCard>
   );
 }

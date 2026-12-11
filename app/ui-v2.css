@@ -618,3 +618,192 @@ body {
 .font-brand {
   font-family: "Exo 2", ui-sans-serif, system-ui, sans-serif;
 }
+
+
+/* ===== เลื่อนแบบ iOS: momentum + ไม่เลื่อนทะลุหน้าหลัง + ซ่อนแถบเลื่อน ===== */
+.ios-scroll,
+.sheet-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+
+.ios-scroll::-webkit-scrollbar,
+.sheet-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* เลื่อนนุ่ม (เฉพาะผู้ที่ไม่ได้ตั้งค่าลดการเคลื่อนไหว) */
+@media (prefers-reduced-motion: no-preference) {
+  .ios-scroll,
+  .sheet-scroll {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-scroll,
+  .sheet-scroll {
+    scroll-behavior: auto;
+  }
+}
+
+/* ===== การ์ดที่แตะแล้วเปิดแผ่นรายละเอียด ===== */
+.card-press {
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.2s ease;
+}
+
+.card-press:active {
+  filter: brightness(0.97);
+}
+
+.card-press:focus-visible {
+  outline: 2px solid rgba(10, 186, 181, 0.6);
+  outline-offset: 2px;
+}
+
+/* ===== แผ่นรายละเอียดแบบ Liquid Glass (iOS 26) ===== */
+.sheet-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(90% 70% at 100% 100%, rgba(10, 186, 181, 0.18) 0%, rgba(10, 186, 181, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(244, 249, 252, 0.6));
+  -webkit-backdrop-filter: blur(38px) saturate(200%);
+  backdrop-filter: blur(38px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 24px 60px rgba(31, 51, 80, 0.28),
+    0 2px 6px rgba(31, 51, 80, 0.1),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+    inset 1px 0 0 rgba(255, 255, 255, 0.5),
+    inset -1px 0 0 rgba(255, 255, 255, 0.5);
+}
+
+/* แสงสะท้อนบนผิวกระจก */
+.sheet-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 30%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, 0.25) 100%);
+}
+
+@keyframes sheet-in-glass {
+  from {
+    opacity: 0.4;
+    transform: translateY(108%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sheet-panel.sheet-glass {
+  animation: sheet-in-glass 0.7s var(--spring) backwards;
+}
+
+.sheet-panel.sheet-glass.is-closing {
+  animation: sheet-out 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* กล่องย่อยแบบกระจกในแผ่น */
+.glass-inset {
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 1.25rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 3px rgba(31, 51, 80, 0.06);
+}
+
+/* เนื้อหาในแผ่นไล่เข้ามาทีละชิ้น */
+@keyframes sheet-item {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sheet-item {
+  animation: sheet-item 0.6s var(--spring) both;
+  animation-delay: calc(var(--i, 0) * 55ms + 160ms);
+}
+
+/* เส้นไทม์ไลน์วาดลงมา + จุดเด้งขึ้นทีละจุด */
+@keyframes tl-line {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.tl-line {
+  transform-origin: top;
+  animation: tl-line 0.9s var(--smooth) 0.35s both;
+}
+
+@keyframes tl-dot {
+  0% {
+    transform: scale(0);
+  }
+  65% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.tl-dot {
+  animation: tl-dot 0.5s var(--spring) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 380ms);
+}
+
+/* แถบโหลดระหว่างรอข้อมูล */
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(31, 51, 80, 0.06) 25%,
+    rgba(31, 51, 80, 0.13) 50%,
+    rgba(31, 51, 80, 0.06) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-item,
+  .tl-line,
+  .tl-dot,
+  .skeleton,
+  .sheet-panel.sheet-glass {
+    animation: none;
+  }
+}

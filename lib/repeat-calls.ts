@@ -1,4 +1,5 @@
-import type { Job } from "@/lib/jobs";
+import { type Job, formatTime } from "@/lib/jobs";
+import { bangkokDateOf } from "@/lib/dates";
 
 // รอบเรียกซ้ำที่เกิดขึ้นกับใบงานหนึ่งใบ (k = ครั้งที่ตามตารางเวลา, at = เวลาที่ครบรอบ)
 export type CallEntry = { k: number; at: string };
@@ -55,4 +56,17 @@ export function computeCalls(
   }
 
   return calls;
+}
+
+// เวลาของรอบเรียกซ้ำ (ถ้าข้ามวันจากวันที่สั่งงาน แสดงวันที่ด้วย)
+export function callTimeLabel(iso: string, createdIso: string): string {
+  if (bangkokDateOf(iso) === bangkokDateOf(createdIso)) {
+    return `${formatTime(iso)} น.`;
+  }
+  const d = new Date(iso).toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    day: "numeric",
+    month: "short",
+  });
+  return `${d} ${formatTime(iso)} น.`;
 }

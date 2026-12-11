@@ -1,4 +1,5 @@
-import { ArrowRight, ChevronDown, Megaphone } from "lucide-react";
+import { ArrowRight, Megaphone } from "lucide-react";
+import ClickableCard from "@/components/ClickableCard";
 import LiveTimer from "@/components/LiveTimer";
 import RepeatBadge from "@/components/RepeatBadge";
 import { StatusBadge, PriorityBadge } from "@/components/badges";
@@ -9,8 +10,7 @@ import {
   statusTone,
   PROGRESS_STEPS,
 } from "@/lib/jobs";
-import { formatDuration, bangkokDateOf } from "@/lib/dates";
-import { computeCalls } from "@/lib/repeat-calls";
+import { callTimeLabel, computeCalls } from "@/lib/repeat-calls";
 
 export type HistoryEvent = {
   status: string;
@@ -18,34 +18,8 @@ export type HistoryEvent = {
   by: string | null;
 };
 
-const timelineLabel: Record<string, string> = {
-  pending: "ส่งงาน",
-  accepted: "รับงาน",
-  heading: "ออกเดินทางไปรับผู้ป่วย",
-  picked_up: "รับผู้ป่วยแล้ว",
-  completed: "ส่งผู้ป่วยเสร็จ (จบงาน)",
-  cancelled: "ยกเลิกงาน",
-};
-
 const ACCEPTED_STATUSES = ["accepted", "heading", "picked_up", "completed"];
 const MAX_CHIPS = 6;
-
-// เวลาของรอบเรียกซ้ำ (ถ้าข้ามวันจากวันที่สั่งงาน แสดงวันที่ด้วย)
-function callTime(iso: string, createdIso: string): string {
-  if (bangkokDateOf(iso) === bangkokDateOf(createdIso)) {
-    return `${formatTime(iso)} น.`;
-  }
-  const d = new Date(iso).toLocaleDateString("th-TH", {
-    timeZone: "Asia/Bangkok",
-    day: "numeric",
-    month: "short",
-  });
-  return `${d} ${formatTime(iso)} น.`;
-}
-
-type TimelineItem =
-  | { kind: "event"; e: HistoryEvent; i: number; t: number }
-  | { kind: "call"; k: number; at: string; t: number };
 
 export default function HistoryCard({
   job: j,
@@ -85,28 +59,10 @@ export default function HistoryCard({
   const shownCalls = callList.slice(0, MAX_CHIPS);
   const moreCalls = callList.length - shownCalls.length;
 
-  // ไทม์ไลน์ = เหตุการณ์สถานะ + รอบเรียกซ้ำ เรียงตามเวลา
-  const items: TimelineItem[] = [
-    ...events.map(
-      (e, i): TimelineItem => ({
-        kind: "event",
-        e,
-        i,
-        t: Date.parse(e.changed_at),
-      })
-    ),
-    ...callList.map(
-      (c): TimelineItem => ({
-        kind: "call",
-        k: c.k,
-        at: c.at,
-        t: Date.parse(c.at),
-      })
-    ),
-  ].sort((a, b) => a.t - b.t || (a.kind === b.kind ? 0 : a.kind === "event" ? -1 : 1));
-
   return (
-    <li
+    <ClickableCard
+      job={j}
+      events={events}
       className={`enter ios-card p-4 ${cancelled ? "opacity-75" : ""}`}
       style={{ animationDelay: `${delay}ms` }}
     >
@@ -157,7 +113,7 @@ export default function HistoryCard({
         </div>
       )}
 
-      {/* สรุปการเรียกซ้ำ: กี่ครั้ง เวลาเท่าไหร่ */}
+      {/* สรุปการเรียกซ้ำ: กี่ครั้ง เวลาเท่าไหร่ (รายละเอียดทั้งหมดอยู่ในแผ่นไทม์ไลน์เมื่อแตะการ์ด) */}
       {callCount > 0 && (
         <div className="mt-3 rounded-2xl bg-rose-50 px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-rose-700">
@@ -172,80 +128,18 @@ export default function HistoryCard({
                   key={c.k}
                   className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-rose-700 shadow-sm"
                 >
-                  ครั้งที่ {c.k} · {callTime(c.at, j.created_at)}
+                  ครั้งที่ {c.k} · {callTimeLabel(c.at, j.created_at)}
                 </li>
               ))}
               {moreCalls > 0 && (
                 <li className="rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-medium text-rose-600">
-                  อีก {moreCalls} ครั้ง (ดูในไทม์ไลน์)
+                  อีก {moreCalls} ครั้ง (แตะการ์ดเพื่อดูทั้งหมด)
                 </li>
               )}
             </ul>
           )}
         </div>
       )}
-
-      {/* ไทม์ไลน์ (กดขยาย) */}
-      <details className="group mt-3">
-        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-semibold text-tiffany-600 [&::-webkit-details-marker]:hidden">
-          ไทม์ไลน์ ({items.length})
-          <ChevronDown
-            size={14}
-            className="transition-transform duration-300 group-open:rotate-180"
-          />
-        </summary>
-
-        {items.length === 0 ? (
-          <p className="mt-2 text-xs text-navy-500">ไม่มีบันทึกไทม์ไลน์</p>
-        ) : (
-          <ol className="mt-3 space-y-3 border-l-2 border-navy-900/10 pl-4">
-            {items.map((item) => {
-              if (item.kind === "call") {
-                const waited = item.t - Date.parse(j.created_at);
-                return (
-                  <li key={`call-${item.k}`} className="relative">
-                    <span className="absolute left-[-1.4rem] top-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
-                    <p className="flex items-center gap-1 text-xs font-semibold text-rose-600">
-                      <Megaphone size={12} />
-                      เรียกซ้ำครั้งที่ {item.k}
-                    </p>
-                    <p className="text-[11px] text-navy-500">
-                      {callTime(item.at, j.created_at)}
-                      {waited > 0 ? ` · รอมาแล้ว ${formatDuration(waited)}` : ""}
-                    </p>
-                  </li>
-                );
-              }
-
-              const { e, i } = item;
-              const gap =
-                i > 0
-                  ? new Date(e.changed_at).getTime() -
-                    new Date(events[i - 1].changed_at).getTime()
-                  : null;
-              return (
-                <li key={`${e.status}-${e.changed_at}`} className="relative">
-                  <span
-                    className={`absolute left-[-1.4rem] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
-                      (statusTone[e.status] ?? statusTone.pending).dot
-                    }`}
-                  />
-                  <p className="text-xs font-semibold text-navy-900">
-                    {e.status === "pending" && i > 0
-                      ? "ปล่อยงานคืน (พนักงานยกเลิกรับงาน)"
-                      : (timelineLabel[e.status] ?? e.status)}
-                  </p>
-                  <p className="text-[11px] text-navy-500">
-                    {formatTime(e.changed_at)} น.
-                    {e.by ? ` · โดย ${e.by}` : ""}
-                    {gap !== null ? ` · +${formatDuration(gap)}` : ""}
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </details>
 
       {/* แถวล่างสุด: สถานะ (ซ้าย) / เวลารวม (ขวา) */}
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy-900/6 pt-3">
@@ -257,6 +151,6 @@ export default function HistoryCard({
         </div>
         {showTimer && <LiveTimer since={j.created_at} until={until} />}
       </div>
-    </li>
+    </ClickableCard>
   );
 }
